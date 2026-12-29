@@ -364,3 +364,28 @@ The game changed during the test (new background buildings, 13:59 to 14:11). Sta
 - 5 quick turns at the wall give 3 to 4 puffs. Jumping into the wall gives none.
 - Pictures: `tester-desktop-level.jpg`, `tester-844x390-level.jpg`, `tester-844x390-wall-sheet.jpg`.
 - Not tested: real phone, hand play, sound, other browsers.
+
+## Request dd18415f: grab slide recheck (2026-12-29, build of 14:28, unchanged to 14:32)
+
+| Point | Desktop | 844x390 touch |
+|---|---|---|
+| 1. Rope grab, running and standing at x 1982 | PASS | PASS |
+| 2. Ladder grab from left, right (also running) and Down from the ledge | PASS | PASS |
+| 3. Jump off rope and ladder, both ways, nose stays clear of the wall | PASS | PASS |
+| 4. Wall corners, no obvious square steps | PASS | PASS |
+
+- Largest sideways picture move per frame: 5.0 px (running is about 4). Hat stayed on the head in the frames checked.
+- **Closed** (request 2617db1f): picture jump on rope or ladder grab (fixed); missing corner posts (not a bug, replaced by a soft shadow); missing crate at x 2812 to 2866 (not a bug, removed at the user's request).
+- Pictures: `screenshots/wall-base/tester-desktop-slide-jumpoff.jpg` (jump-offs right and left ladder), `tester-844x390-slide-jumpoff.jpg` (all cases), `tester-desktop-corners.jpg`, `tester-844x390-corners.jpg`.
+- Not tested: real phone, hand play, sound, other browsers.
+
+## Menu system check, branch V1 (request fedcd15b, 2026-12-29)
+
+Result: no blocker or major bug found. Level 1 can be finished and level 2 unlocks.
+
+| ID | Severity | Setup | Steps | Expected | Actual | Screenshot |
+|---|---|---|---|---|---|---|
+| MENU-1 | S4 | any size | Open level 1 from the Thai menu | Same language as the menu (or agreed English) | HUD, hints and toasts are English ("Manhole shut", "Calm", "Arrows to move") | screenshots/menu/tester-667-ingame-english.jpg |
+| MENU-2 | S4 | 667x375 | Open Customize or Settings | Touch targets at least 44 px high | Color and hat buttons 42 px, fullscreen button 42 px, volume sliders 28 px | screenshots/menu/tester-932-outfit.jpg (same layout, larger size) |
+
+Not tested: real phone and real touch (touch was simulated pointer events), portrait "rotate phone" screen (needs a touch device), sound by ear, fullscreen (the test browser never completed the request; only the call was confirmed), other browsers, hand play by a person (a test bot pressed keys and on-screen buttons).

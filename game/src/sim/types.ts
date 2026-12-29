@@ -15,6 +15,10 @@ export const noInput = (): InputState => ({
 /** x, y = top left corner. */
 export interface Rect { x: number; y: number; w: number; h: number }
 
+/** What a solid looks like. Only the drawing uses it. */
+export type SolidKind = 'ground' | 'crate' | 'dumpster' | 'building';
+export interface Solid extends Rect { kind: SolidKind }
+
 export interface Climbable { x: number; top: number; bottom: number; kind: 'rope' | 'ladder' }
 
 export interface OfficerSpawn {
@@ -28,14 +32,18 @@ export interface LevelDef {
   width: number;
   height: number;
   groundY: number;
-  solids: Rect[];
+  solids: Solid[];
   /** One-way platforms: land from above, drop with Down + Jump. */
   platforms: Rect[];
   climbables: Climbable[];
+  /** Picks the order of the buildings in the background. */
+  skyline: number;
+  /** Multiplies how fast the officers walk and run. Keep it at 1.05 or less, or they outrun the raccoon. */
+  pace?: number;
   cans: { x: number; y: number; pulls: number }[];
   officers: OfficerSpawn[];
-  /** Feet position; index 0 is the manhole where the level starts. */
-  checkpoints: { x: number; y: number }[];
+  /** Feet position; index 0 is the manhole where the level starts. `top` and `bottom`: floors up to there count too. */
+  checkpoints: { x: number; y: number; top?: number; bottom?: number }[];
   /** The manhole where the level ends. */
   exit: { x: number; y: number };
   /** Pulls from the cans needed to open the exit. Each pull counts as 1, whatever food it gives. */

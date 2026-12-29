@@ -423,6 +423,7 @@ export class World {
     o.gaveUp = Math.max(0, o.gaveUp - dt);
     const stage = this.stage;
     const def = o.def;
+    const { pace = 1 } = this.level;
 
     let seen: Player | null = null;
     for (const p of this.players) {
@@ -453,7 +454,7 @@ export class World {
           o.timer -= dt;
           if (o.timer <= 0) o.facing = o.x > (def.patrolMin + def.patrolMax) / 2 ? -1 : 1;
         } else if (o.detect < 0.3) {
-          this.walk(o, o.facing * OFFICER.patrolSpeed[stage] * dt);
+          this.walk(o, o.facing * OFFICER.patrolSpeed[stage] * pace * dt);
           if ((o.facing > 0 && o.x >= def.patrolMax) || (o.facing < 0 && o.x <= def.patrolMin)) {
             o.timer = OFFICER.turnPause;
           }
@@ -475,7 +476,7 @@ export class World {
         } else {
           o.lostTimer += dt;
         }
-        this.walkTo(o, o.targetX, OFFICER.chaseSpeed[stage] * dt);
+        this.walkTo(o, o.targetX, OFFICER.chaseSpeed[stage] * pace * dt);
         if (o.lostTimer > OFFICER.loseTime) this.lookAround(o);
         // The raccoon stands where this officer cannot go: grumble and walk off.
         if (o.targetX < def.laneMin - 20 || o.targetX > def.laneMax + 20) {
@@ -490,7 +491,7 @@ export class World {
         }
         break;
       case 'investigate':
-        if (o.detect < 0.3 && this.walkTo(o, o.targetX, OFFICER.investigateSpeed * dt)) this.lookAround(o);
+        if (o.detect < 0.3 && this.walkTo(o, o.targetX, OFFICER.investigateSpeed * pace * dt)) this.lookAround(o);
         break;
       case 'search': {
         const before = Math.floor(o.timer / 0.8);
@@ -548,8 +549,8 @@ export class World {
     const { checkpoints, exit } = this.level;
     for (const p of this.players) {
       if (p.mode !== 'ground') continue;
-      checkpoints.forEach((cp, i) => {
-        if (i > p.checkpoint && Math.abs(p.x - cp.x) < 60 && Math.abs(p.y - cp.y) < 10) {
+      checkpoints.forEach(({ x, y, top = y, bottom = y }, i) => {
+        if (i > p.checkpoint && Math.abs(p.x - x) < 60 && p.y > top - 10 && p.y < bottom + 10) {
           p.checkpoint = i;
           this.events.push({ type: 'checkpoint', index: i });
         }

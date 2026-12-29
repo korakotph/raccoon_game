@@ -12,7 +12,8 @@
     "prebuild": "npm run sync-art",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "find-routes": "node scripts/find-routes.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"

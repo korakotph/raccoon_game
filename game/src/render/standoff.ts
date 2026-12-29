@@ -21,7 +21,7 @@ export function pictureX(x: number, y: number, reach: number, solids: Rect[]): n
 }
 
 /** Seconds the picture takes to slide onto a rope or ladder, or off it. */
-export const GRAB_TIME = 0.12;
+export const GRAB_TIME = 0.16;
 
 /**
  * The rules move the raccoon to the middle of a rope or ladder at once. This lets its picture slide there.

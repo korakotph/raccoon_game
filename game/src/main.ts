@@ -4,7 +4,9 @@ import { Sound } from './audio';
 import { Controls } from './input/controls';
 import { GameScene } from './render/GameScene';
 import { DEFAULT_WALL, isWallKey, WALLS } from './render/wall';
+import { loadProgress, saveProgress, withCleared } from './progress';
 import { loadSettings } from './settings';
+import { levelAt, nextLevel } from './sim/levels';
 import { applySize, DEFAULT_SIZE, isSizeKey, SIZES } from './sim/size';
 import { Ui } from './ui/ui';
 
@@ -37,6 +39,8 @@ const sound = new Sound();
 const controls = new Controls();
 let scene: GameScene | undefined;
 let wantRunning = false;
+let progress = loadProgress();
+let level = 1;
 
 const setRunning = (on: boolean) => {
   wantRunning = on;
@@ -51,7 +55,9 @@ const ui = new Ui(document.getElementById('ui')!, {
     scene?.applyOutfit();
     scene?.refreshHints();
   },
-  onStart: () => {
+  progress: () => progress,
+  onStart: (number) => {
+    level = number;
     sound.stage = 1;
     scene?.restart();
   },
@@ -78,6 +84,7 @@ const game = new Phaser.Game({
     controls,
     sound,
     wall,
+    level: () => levelAt(level)!,
     outfit: () => settings.outfit,
     isTouch: () => ui.touch,
     onReady: (s) => {
@@ -91,8 +98,15 @@ const game = new Phaser.Game({
       ui.event(event, world);
       if (event.type !== 'win') return;
       setRunning(false);
+      // Saved before the scene, so closing the page during it loses nothing.
+      progress = withCleared(progress, level);
+      saveProgress(progress);
       ui.leave();
-      scene!.playExit(() => ui.offerSkip(), () => ui.win(world));
+      scene!.playExit(() => ui.offerSkip(), () => {
+        const next = nextLevel(level);
+        if (next) ui.goOn(next);
+        else ui.cleared(level, world);
+      });
     },
   }),
 });

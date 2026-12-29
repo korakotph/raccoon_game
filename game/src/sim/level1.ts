@@ -22,11 +22,12 @@ export const buildLevel = (
     width: 3400,
     height: 900,
     groundY: G,
+    skyline: 3,
     solids: [
-      { x: -600, y: G, w: 4600, h: 200 },
-      { x: 280, y: G - crate.h, ...crate }, // crate, must be jumped over
-      { x: left, y: G - h, w, h }, // dumpster, tall enough to hide behind, fences off officer 1
-      { x: 2050, y: ROOF, w: 850, h: G - ROOF }, // building that must be climbed
+      { x: -600, y: G, w: 4600, h: 200, kind: 'ground' },
+      { x: 280, y: G - crate.h, ...crate, kind: 'crate' }, // crate, must be jumped over
+      { x: left, y: G - h, w, h, kind: 'dumpster' }, // dumpster, tall enough to hide behind, fences off officer 1
+      { x: 2050, y: ROOF, w: 850, h: G - ROOF, kind: 'building' }, // building that must be climbed
     ],
     platforms: [
       { x: rope - 100, y: 600, w: 1010 - rope, h: 14 }, // high awning, start of the safe route

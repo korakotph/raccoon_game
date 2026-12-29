@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cutHole, cutLid, MANHOLE } from '../src/render/manhole';
-import { enterPose, EXIT_SCENE, exitPose, FADED } from '../src/render/manholeScene';
+import { CIRCLED, enterPose, EXIT_SCENE, exitPose, GONE, irisRadius } from '../src/render/manholeScene';
 import { ENTER_TIME } from '../src/sim/config';
 
 it('jumps out of the hole, over the lid, and ends on the street where the player takes over', () => {
@@ -17,13 +17,32 @@ it('jumps out of the hole, over the lid, and ends on the street where the player
   }
 });
 
-it('jumps into the hole, goes black, then shows the cat', () => {
-  expect(exitPose(0)).toMatchObject({ height: 0, inHole: false, walk: 0, dark: 0, cat: 0, open: true });
-  expect(exitPose(0.6).height).toBeLessThan(-90); // gone before it is black
-  expect(exitPose(FADED)).toMatchObject({ dark: 1, cat: 0 });
-  expect(exitPose(2.5)).toMatchObject({ dark: 0, cat: 1, shocked: false });
-  expect(exitPose(3.2)).toMatchObject({ cat: 1, shocked: true, open: true });
-  expect(exitPose(EXIT_SCENE)).toMatchObject({ cat: 0, open: false });
+it('raccoon in, circle, cat up, cat down, circle shut, in that order', () => {
+  expect(exitPose(0)).toMatchObject({ height: 0, inHole: false, walk: 0, circle: 0, iris: 1, cat: 0, open: true, gone: false });
+  // 1. Fully down before it is hidden, while the whole picture is still visible.
+  const jumped = exitPose(GONE - 1e-6);
+  expect(jumped).toMatchObject({ inHole: true, walk: 1, gone: false });
+  expect(jumped.height).toBeLessThan(-90);
+  expect(jumped.circle).toBeCloseTo(0);
+  expect(exitPose(CIRCLED)).toMatchObject({ gone: true, circle: 1, iris: 1, cat: 0, open: true }); // 2. only the hole
+  expect(exitPose(2.3)).toMatchObject({ cat: 1, shocked: false }); // 3.
+  expect(exitPose(3)).toMatchObject({ cat: 1, shocked: true, open: true });
+  expect(exitPose(3.5)).toMatchObject({ cat: 0, open: true, iris: 1 }); // 4.
+  expect(exitPose(EXIT_SCENE)).toMatchObject({ cat: 0, open: false, iris: 0 }); // 5.
+  for (let t = 0; t < EXIT_SCENE; t += 1 / 60) {
+    const pose = exitPose(t);
+    if (pose.circle > 0) expect(pose.gone).toBe(true); // never in the circle
+    if (pose.cat > 0) expect(pose).toMatchObject({ circle: 1, iris: 1, open: true });
+    if (pose.height < 0) expect(pose.inHole).toBe(true);
+  }
+});
+
+it('shrinks the circle steadily from the whole view to nothing', () => {
+  const radius = (t: number) => irisRadius(exitPose(t), 1200, 90);
+  expect(radius(0)).toBe(1200);
+  expect(radius(CIRCLED)).toBeCloseTo(90);
+  expect(radius(EXIT_SCENE)).toBe(0);
+  for (let t = 0; t < EXIT_SCENE; t += 1 / 60) expect(radius(t + 1 / 60)).toBeLessThanOrEqual(radius(t) + 1e-9);
 });
 
 describe('the pictures cut out of manhole.png', () => {

@@ -58,8 +58,8 @@ export const SUSPICION = {
 };
 
 export const FOODS: Food[] = [
-  { id: 'apple', name: 'Apple core' },
-  { id: 'fish', name: 'Fish leftovers' },
-  { id: 'pizza', name: 'Cold pizza' },
-  { id: 'donut', name: 'Stale donut' },
+  { id: 'apple', name: 'แกนแอปเปิล' },
+  { id: 'fish', name: 'ก้างปลา' },
+  { id: 'pizza', name: 'พิซซ่าเย็นชืด' },
+  { id: 'donut', name: 'โดนัทค้างคืน' },
 ];

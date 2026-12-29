@@ -1,9 +1,9 @@
 /** The raccoon is painted in gray. A color tints that picture, or a lighter copy of it: a tint alone can only make it darker. */
 export const COLORS = {
-  gray: { name: 'Gray', tint: 0xffffff, light: false },
-  white: { name: 'White', tint: 0xfafaff, light: true },
-  cream: { name: 'Cream', tint: 0xffeccc, light: true },
-  brown: { name: 'Brown', tint: 0xe4a876, light: false },
+  gray: { name: 'เทา', tint: 0xffffff, light: false },
+  white: { name: 'ขาว', tint: 0xfafaff, light: true },
+  cream: { name: 'ครีม', tint: 0xffeccc, light: true },
+  brown: { name: 'น้ำตาล', tint: 0xe4a876, light: false },
 } as const;
 export type ColorKey = keyof typeof COLORS;
 

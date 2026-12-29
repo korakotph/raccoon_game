@@ -5,13 +5,12 @@ import { COLORS, lighten } from '../colors';
 import type { Outfit } from '../settings';
 import { ENTER_TIME, OFFICER, STEP } from '../sim/config';
 import { castRay } from '../sim/geometry';
-import { nightAlley } from '../sim/level1';
 import { look } from '../sim/size';
-import type { GameEvent, LevelDef, Player } from '../sim/types';
+import type { GameEvent, LevelDef, Player, Rect } from '../sim/types';
 import { World } from '../sim/world';
 import { type Pixels, blank, buildLadder, buildRope, ladderRows } from './joins';
 import { cutHole, cutLid, MANHOLE, Manhole } from './manhole';
-import { enterPose, EXIT_SCENE, exitPose, FADED, type JumpPose } from './manholeScene';
+import { CIRCLED, enterPose, EXIT_SCENE, exitPose, irisRadius, SHOCKED, type JumpPose } from './manholeScene';
 import { BUILDINGS, footOf, type Row, ROWS, rowOfBuildings } from './skyline';
 import { GrabSlide, REACH, pictureX } from './standoff';
 import type { WallLook } from './wall';
@@ -23,6 +22,8 @@ export interface SceneHooks {
   sound: Sound;
   wall: WallLook;
   outfit: () => Outfit;
+  /** The level that the next run plays. */
+  level: () => LevelDef;
   isTouch: () => boolean;
   onReady: (scene: GameScene) => void;
   onFrame: (world: World) => void;
@@ -37,8 +38,6 @@ const IMAGES = ['manhole_sign', 'bg_sky', 'crate', 'dumpster', 'street', 'rope_m
 const FOOD_FRAME: Record<string, number> = { apple: 0, pizza: 1, fish: 2, donut: 3 };
 
 const TOUCH_MARGIN = 290;
-/** The order of the buildings behind this level. */
-const SKYLINE_SEED = 3;
 /** Sizes at option A. Multiplied by look.cans or look.props for the bigger options. */
 const CAN_SCALE = 0.72;
 const ROPE_SCALE = 0.8;
@@ -55,6 +54,9 @@ const SIGN = { x: 67, foot: 34, textX: 32, textY: 15 };
 const OFFICER_ALERT = 1.2;
 /** The street and ledges are painted with some depth. Feet land this far in front of their back edge. */
 const STREET_DEPTH = 16;
+const HOUSE_TINT = 0xd8d0e6;
+/** The part of the wall picture that is used: from below its roof lines to where its painted street starts. */
+const WALL_ROWS = { top: 96, street: 286 };
 /** Ladder feet and the house wall end this far below the ground line. */
 const FOOT = 2;
 const LEDGE_DEPTH = 5;
@@ -62,6 +64,8 @@ const LEDGE_DEPTH = 5;
 const LEDGE_THICKNESS = 28;
 /** This close to the top, the raccoon pulls itself up instead of reaching into the air. */
 const PULL_UP = 45;
+/** After the win: the circle that stays visible around the manhole. `up` is from the street line to the middle of the hole. */
+const CIRCLE = { radius: 90, up: 10 };
 const DEPTH = { back: -10, props: 0, cone: 5, officer: 10, player: 20, fx: 30 };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -81,13 +85,15 @@ export class GameScene extends Phaser.Scene {
   private entry!: Manhole;
   private way!: Manhole;
   private signText!: Phaser.GameObjects.Text;
-  private black!: Phaser.GameObjects.Rectangle;
+  private iris!: Phaser.GameObjects.Graphics;
   private cat!: Phaser.GameObjects.Sprite;
   private catMark!: Phaser.GameObjects.Text;
   /** The last manhole opens when it is in view, so the player sees it happen. */
   private exitShown = false;
   /** The scene after the win. */
-  private exit?: { time: number; faded: () => void; done: () => void };
+  private exit?: { time: number; circled: () => void; done: () => void };
+  /** The level whose scenery is drawn. */
+  private drawn?: LevelDef;
   private hintTexts: { text: Phaser.GameObjects.Text; key: string }[] = [];
 
   constructor(private hooks: SceneHooks) {
@@ -109,20 +115,33 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     this.cameras.main.setOrigin(0, 0).setBackgroundColor('#1d1a33');
     this.makeLightRaccoon();
-    this.drawBackground();
-    this.drawLevel();
-    this.shadows = this.add.graphics().setDepth(DEPTH.props + 3);
-    this.cones = this.add.graphics().setDepth(DEPTH.cone);
-    this.bars = this.add.graphics().setDepth(DEPTH.fx);
     this.scale.on('resize', () => this.fitCamera());
     this.restart();
     this.fitCamera();
     this.hooks.onReady(this);
   }
 
+  /** Draws what stands still in a level. */
+  private drawScenery(level: LevelDef): void {
+    if (this.drawn === level) return;
+    this.drawn = level;
+    this.tweens.killAll();
+    this.children.removeAll(true);
+    this.players = [];
+    this.officers = [];
+    this.cans = [];
+    this.drawBackground(level);
+    this.drawLevel(level);
+    this.shadows = this.add.graphics().setDepth(DEPTH.props + 3);
+    this.cones = this.add.graphics().setDepth(DEPTH.cone);
+    this.bars = this.add.graphics().setDepth(DEPTH.fx);
+  }
+
   /** New run. A new seed gives new loot. */
   restart(): void {
-    this.world = new World(nightAlley, 1, Date.now());
+    const level = this.hooks.level();
+    this.drawScenery(level);
+    this.world = new World(level, 1, Date.now());
     this.accumulator = 0;
     this.exit = undefined;
     this.exitShown = false;
@@ -163,11 +182,16 @@ export class GameScene extends Phaser.Scene {
   refreshHints(): void {
     const touch = this.hooks.isTouch();
     const copy: Record<string, string> = {
-      move: touch ? 'Hold Jump to jump high' : 'Arrows to move, hold Space to jump high',
-      search: touch ? 'Hold the magnifier to search the trash' : 'Hold E to search the trash',
-      climb: 'Press up to climb',
-      drop: touch ? 'Hold down and tap jump to drop' : 'Down + Space to drop',
-      exit: 'The way out',
+      // Thai has no spaces between words, so the line breaks are set by hand.
+      move: touch ? 'กดโดดค้างไว้\nยิ่งค้างยิ่งสูง' : 'กดลูกศรเพื่อเดิน\nกด Space ค้างไว้ โดดสูงขึ้น',
+      search: touch ? 'กดแว่นขยายค้างไว้\nเพื่อคุ้ยขยะ' : 'กด E ค้างไว้\nเพื่อคุ้ยขยะ',
+      climb: 'กดขึ้นเพื่อปีน',
+      drop: touch ? 'กดลงค้างไว้ แล้วแตะโดด\nเพื่อทะลุลงข้างล่าง' : 'กดลง + Space\nเพื่อทะลุลงข้างล่าง',
+      stack: 'ถังใหญ่สูงไปเหรอ\nเหยียบลังขึ้นไปสิ',
+      yard: 'ข้างล่างมีของกิน\nปีนเชือกกลับขึ้นมาได้',
+      floors: 'เจ้าหน้าที่มาเมื่อไหร่\nหนีไปคนละชั้นเลย',
+      hide: 'หลังลังนี่แหละ\nที่ซ่อนชั้นดี',
+      exit: 'ทางออกอยู่ตรงนี้',
     };
     this.hintTexts.forEach((h) => h.text.setText(copy[h.key]).setVisible(true));
   }
@@ -287,12 +311,12 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const inView = w.level.exit.x < cam.scrollX + this.scale.width / this.zoom;
     if (w.exitOpen && !this.exitShown && (inView || w.won)) this.openExit();
-    this.signText.setText(this.way.open ? 'OPEN' : `${Math.min(w.food, w.level.quota)}/${w.level.quota}`)
+    this.signText.setText(this.way.open ? 'เปิด' : `${Math.min(w.food, w.level.quota)}/${w.level.quota}`)
       .setColor(this.way.open ? '#cfe0a8' : '#ebd8b7');
     if (!this.exit) {
       this.cat.setVisible(false);
       this.catMark.setVisible(false);
-      this.black.setVisible(false);
+      this.iris.clear();
     }
   }
 
@@ -310,9 +334,9 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** After the win: down the manhole and black, then `faded` once, then the cat, then `done` once. */
-  playExit(faded: () => void, done: () => void): void {
-    this.exit = { time: 0, faded, done };
+  /** After the win: a circle around the manhole, then `circled` once, the cat, the raccoon jumps in, then `done` once. */
+  playExit(circled: () => void, done: () => void): void {
+    this.exit = { time: 0, circled, done };
     this.hintTexts.forEach((h) => h.text.setVisible(h.key !== 'exit'));
     this.hooks.sound.play('jump');
   }
@@ -330,23 +354,27 @@ export class GameScene extends Phaser.Scene {
   private drawExit(dt: number): void {
     const exit = this.exit!;
     const before = exitPose(exit.time);
-    const wasFaded = exit.time >= FADED;
+    const wasCircled = exit.time >= CIRCLED;
     exit.time += dt;
     const pose = exitPose(exit.time);
     const { way } = this;
+    const { props } = look;
 
     this.shadows.clear();
     for (const o of this.world.officers) this.drawShadow(o.x, o.y, 56 * look.officer / 0.66);
-    this.world.players.forEach((p, i) => this.drawJump(way, i, lerp(p.x, way.x, pose.walk), p.y, pose, pose.inHole));
+    this.world.players.forEach((p, i) => {
+      this.drawJump(way, i, lerp(p.x, way.x, pose.walk), p.y, pose, pose.falling);
+      if (pose.gone) for (const sprite of [this.players[i].body, this.players[i].hat]) sprite.setVisible(false);
+    });
 
-    this.black.setVisible(pose.dark > 0).setAlpha(pose.dark).setScale(this.scale.width / this.zoom, this.scale.height / this.zoom);
-    if (!wasFaded && exit.time >= FADED) exit.faded();
+    this.drawIris(way.x, this.world.level.exit.y - CIRCLE.up * props, irisRadius(pose, this.viewReach(way.x), CIRCLE.radius * props));
+    if (!wasCircled && exit.time >= CIRCLED) exit.circled();
 
     if (pose.shocked && !before.shocked) this.hooks.sound.play('meow');
     if (before.open && !pose.open) this.hooks.sound.play('lid');
     way.setOpen(pose.open);
-    const size = MANHOLE_SCALE * look.props * CAT_FIT;
-    const jump = pose.shocked ? Math.sin(Math.min(1, (exit.time - 2.9) / 0.25) * Math.PI) * 8 : 0;
+    const size = MANHOLE_SCALE * props * CAT_FIT;
+    const jump = pose.shocked ? Math.sin(Math.min(1, (exit.time - SHOCKED) / 0.25) * Math.PI) * 8 : 0;
     // Its paws hold the front of the ring, which hides the rest of it.
     this.cat.setVisible(pose.cat > 0).setAlpha(1).setFrame(pose.shocked ? 1 : 0).setScale(size)
       .setPosition(way.x, way.edge + (1 - pose.cat) * 96 * size - jump);
@@ -354,6 +382,31 @@ export class GameScene extends Phaser.Scene {
     this.catMark.setVisible(pose.cat > 0.9).setText(pose.shocked ? '!' : '?').setColor(pose.shocked ? '#ff6b6b' : '#ffd166')
       .setPosition(way.x, way.edge - 66 * size - jump);
     if (exit.time >= EXIT_SCENE) this.skipExit();
+  }
+
+  /** From the manhole to the farthest corner of the view, and a little more. */
+  private viewReach(x: number): number {
+    const cam = this.cameras.main;
+    const width = this.scale.width / this.zoom;
+    return Math.hypot(Math.max(x - cam.scrollX, cam.scrollX + width - x), VIEW_HEIGHT) + 40;
+  }
+
+  /** Black over everything outside a circle. */
+  private drawIris(x: number, y: number, radius: number): void {
+    const points: Phaser.Math.Vector2[] = [];
+    const ring = (r: number, way: 1 | -1) => {
+      for (let i = 0; i <= 96; i++) {
+        const a = (way * i * Math.PI * 2) / 96;
+        points.push(new Phaser.Math.Vector2(x + Math.cos(a) * r, y + Math.sin(a) * r));
+      }
+    };
+    this.iris.clear().fillStyle(0x0b0814);
+    if (radius < 1) this.iris.fillCircle(x, y, 4000);
+    else {
+      ring(4000, 1);
+      ring(radius, -1);
+      this.iris.fillPoints(points, true);
+    }
   }
 
   private playerPicture(p: Player, i: number, alpha: number): { x: number; y: number } {
@@ -474,15 +527,16 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- static scenery
 
-  private drawBackground(): void {
+  private drawBackground(level: LevelDef): void {
     this.add.image(0, 0, 'bg_sky').setOrigin(0).setScrollFactor(0).setDepth(DEPTH.back - 3)
       .setDisplaySize(1900, VIEW_HEIGHT);
     const { wall } = this.hooks;
-    const foot = (row: Row) => footOf(row, nightAlley.groundY - STREET_DEPTH, nightAlley.height - VIEW_HEIGHT);
+    const foot = (row: Row) => footOf(row, level.groundY - STREET_DEPTH, level.height - VIEW_HEIGHT);
+    const width = (factor: number) => level.width * factor + 2600;
     const draw = (kind: string, row: Row, seed: number, bottom: number, tint: number, base: number, depth: number) => {
       const { factor, scale, dark } = row;
       const alleys = this.add.graphics().setScrollFactor(factor).setDepth(depth);
-      const buildings = rowOfBuildings(seed, -700, nightAlley.width * factor + 2600, scale);
+      const buildings = rowOfBuildings(seed, -700, width(factor), scale);
       buildings.forEach(({ building, x, gap }, i) => {
         this.add.image(x, bottom, `${kind}_${building.name}`).setOrigin(0, 1).setScale(scale).setTint(tint)
           .setScrollFactor(factor).setDepth(depth);
@@ -494,26 +548,28 @@ export class GameScene extends Phaser.Scene {
         alleys.fillGradientStyle(base, base, base, base, 0, 0, 1, 1).fillRect(left, bottom - top, gap + 4, top - dark);
         alleys.fillStyle(base).fillRect(left, bottom - dark - 1, gap + 4, dark + 1);
       });
-      this.add.rectangle(-700, bottom - 1, 6000, 900, base).setOrigin(0).setScrollFactor(factor).setDepth(depth);
+      this.add.rectangle(-700, bottom - 1, width(factor) + 700, 900, base).setOrigin(0).setScrollFactor(factor).setDepth(depth);
     };
     // Farther rows are smaller, paler and slower.
     for (const { name } of BUILDINGS) this.makeHazy(`bg_distant_${name}`, `bg_far_${name}`, 'rgba(92, 74, 176, 0.62)');
-    draw('bg_far', ROWS.far, SKYLINE_SEED + 2, foot(ROWS.far), 0xffffff, 0x4c3e8c, DEPTH.back - 2.5);
-    draw('bg_distant', ROWS.middle, SKYLINE_SEED + 1, foot(ROWS.middle), wall.skyline, wall.skylineBase, DEPTH.back - 2);
+    draw('bg_far', ROWS.far, level.skyline + 2, foot(ROWS.far), 0xffffff, 0x4c3e8c, DEPTH.back - 2.5);
+    draw('bg_distant', ROWS.middle, level.skyline + 1, foot(ROWS.middle), wall.skyline, wall.skylineBase, DEPTH.back - 2);
     // Dimmed, so the building in front stands out.
     const near = foot(ROWS.near);
-    draw('bg_building', ROWS.near, SKYLINE_SEED, near + 3, wall.alley, wall.alleyBase, DEPTH.back - 1);
-    // From higher up, the pavement in front of the near row can be seen.
-    for (let i = 0; i < 3; i++) {
-      this.add.tileSprite(-700, near + 42 * i, 6000, 43, 'street').setOrigin(0).setTilePosition(600 * i, 0).setTint(wall.alley)
+    draw('bg_building', ROWS.near, level.skyline, near + 3, wall.alley, wall.alleyBase, DEPTH.back - 1);
+    // From higher up, the pavement in front of the near row can be seen, and more of it in a tall level.
+    const rows = 3 + Math.ceil(((level.height - 900) * ROWS.near.factor) / 42);
+    for (let i = 0; i < rows; i++) {
+      this.add.tileSprite(-700, near + 42 * i, width(ROWS.near.factor) + 700, 43, 'street').setOrigin(0).setTilePosition(600 * i, 0).setTint(wall.alley)
         .setScrollFactor(ROWS.near.factor).setDepth(DEPTH.back - 1);
     }
   }
 
-  private drawLevel(): void {
-    const { level } = { level: nightAlley };
+  private drawLevel(level: LevelDef): void {
     const g = this.add.graphics().setDepth(DEPTH.props);
-    const [ground, crate, dumpster, building] = level.solids;
+    const ground = level.solids.find((s) => s.kind === 'ground')!;
+    const buildings = level.solids.filter((s) => s.kind === 'building');
+    const boxes = level.solids.filter((s) => s.kind === 'crate' || s.kind === 'dumpster');
 
     // Walls that close the alley at both ends
     for (const x of [-600, level.width]) {
@@ -532,28 +588,9 @@ export class GameScene extends Phaser.Scene {
     this.add.tileSprite(ground.x, ground.y - STREET_DEPTH + 42, ground.w, 43, 'street').setOrigin(0).setTilePosition(600, 0)
       .setTint(0x8c86a6).setDepth(DEPTH.props);
 
-    // Building: a brighter piece of a painted alley wall, below its roof lines. The ledges below add its roof edge.
-    // Drawn over the street, so it stands on the line where the ladders and the raccoon stand, not at the far kerb.
-    const foot = building.y + building.h + FOOT;
-    const contact = this.add.graphics().setDepth(DEPTH.props);
-    for (let grow = 8; grow >= 0; grow--) {
-      contact.fillStyle(0x0d0a1c, 0.145).fillRect(building.x - grow, foot - 6, building.w + 2 * grow, 6 + 2 + grow * 0.875);
-    }
-    // The painted wall itself ends on the line of the ladder feet. Row 286 of the picture is where its painted street starts.
-    const top = 96;
-    const scale = (foot - building.y) / (286 - top);
-    this.add.image(building.x, building.y - top * scale, 'wall').setOrigin(0).setScale(scale)
-      .setCrop(0, top, building.w / scale, 286 - top).setTint(0xd8d0e6).setDepth(DEPTH.props);
-    // Both ends: a dark edge where the raccoon stops, a soft shade on the wall, and the wall's shadow on what is behind it.
-    const under = building.y - LEDGE_DEPTH + LEDGE_THICKNESS;
-    const edge = this.add.graphics().setDepth(DEPTH.props);
-    for (const [x, inward] of [[building.x, 1], [building.x + building.w, -1]] as const) {
-      const strip = (from: number, alpha: number) =>
-        edge.fillStyle(0x0d0a1c, alpha).fillRect(inward > 0 ? x + from : x - from - 1, under, 1, foot - under);
-      for (let i = 0; i < 2; i++) strip(i, 0.75);
-      for (let i = 2; i < 18; i++) strip(i, 0.4 * (1 - i / 18) ** 1.5);
-      for (let i = 1; i <= 16; i++) strip(-i, 0.5 * (1 - i / 17) ** 1.5);
-    }
+    // Drawn over the street, on the line where the ladders and the raccoon stand. Only for solids that block the way:
+    // where the raccoon can walk past, no near wall is drawn. Each house shows another piece of the painted wall.
+    buildings.forEach((r, i) => this.drawHouse(r, level.groundY + FOOT, i));
 
     // Shadows under everything that stands still
     const still = this.add.graphics().setDepth(DEPTH.props);
@@ -561,20 +598,19 @@ export class GameScene extends Phaser.Scene {
       still.fillStyle(0x0d0a1c, 0.35).fillEllipse(x, y, w + 16, 14);
       still.fillStyle(0x0d0a1c, 0.5).fillEllipse(x, y - 1, w, 8);
     };
-    shade(crate.x + crate.w / 2, crate.y + crate.h, crate.w + 6);
-    shade(dumpster.x + dumpster.w / 2, dumpster.y + dumpster.h, dumpster.w);
+    for (const b of boxes) shade(b.x + b.w / 2, b.y + b.h, b.w + (b.kind === 'crate' ? 6 : 0));
     for (const c of level.cans) shade(c.x, c.y, 56 * look.cans);
     for (const c of level.climbables) if (c.kind === 'ladder') shade(c.x, c.bottom, 58 * look.props);
 
-    // Crate and dumpster. Their painted top face rises a little above the edge you stand on.
-    for (const [box, key] of [[crate, 'crate'], [dumpster, 'dumpster']] as const) {
-      this.add.image(box.x + box.w / 2, box.y + box.h, key).setOrigin(0.5, 1)
+    // Crates and dumpsters. Their painted top face rises a little above the edge you stand on.
+    for (const box of boxes) {
+      this.add.image(box.x + box.w / 2, box.y + box.h, box.kind).setOrigin(0.5, 1)
         .setDisplaySize(box.w + 2, box.h * 1.13).setDepth(DEPTH.props + 1);
     }
 
     // Ledges that touch, such as the roof and the ledges beside it, are drawn as one, with ends only at the outside.
     const ledges: { x: number; y: number; end: number }[] = [];
-    for (const { x, y, w } of [...level.platforms, building].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    for (const { x, y, w } of [...level.platforms, ...buildings].sort((a, b) => a.y - b.y || a.x - b.x)) {
       const last = ledges.at(-1);
       if (last && last.y === y && x <= last.end) last.end = Math.max(last.end, x + w);
       else ledges.push({ x, y, end: x + w });
@@ -640,6 +676,30 @@ export class GameScene extends Phaser.Scene {
     }));
   }
 
+  /** A piece of the painted alley wall, from its roof at r.y to `foot`. The ledges in drawLevel add its roof edge. */
+  private drawHouse(r: Rect, foot: number, piece: number): void {
+    const contact = this.add.graphics().setDepth(DEPTH.props);
+    for (let grow = 8; grow >= 0; grow--) {
+      contact.fillStyle(0x0d0a1c, 0.145).fillRect(r.x - grow, foot - 6, r.w + 2 * grow, 6 + 2 + grow * 0.875);
+    }
+    const { top, street } = WALL_ROWS;
+    const scale = (foot - r.y) / (street - top);
+    const width = r.w / scale;
+    const from = Math.floor(((piece * 0.37) % 1) * Math.max(0, this.textures.get('wall').getSourceImage().width - width));
+    this.add.image(r.x - from * scale, r.y - top * scale, 'wall').setOrigin(0).setScale(scale)
+      .setCrop(from, top, width, street - top).setTint(HOUSE_TINT).setDepth(DEPTH.props);
+    // Both ends: a dark edge where the raccoon stops, a soft shade on the wall, and the wall's shadow on what is behind it.
+    const under = r.y - LEDGE_DEPTH + LEDGE_THICKNESS;
+    const edge = this.add.graphics().setDepth(DEPTH.props);
+    for (const [x, inward] of [[r.x, 1], [r.x + r.w, -1]] as const) {
+      const strip = (from: number, alpha: number) =>
+        edge.fillStyle(0x0d0a1c, alpha).fillRect(inward > 0 ? x + from : x - from - 1, under, 1, foot - under);
+      for (let i = 0; i < 2; i++) strip(i, 0.75);
+      for (let i = 2; i < 18; i++) strip(i, 0.4 * (1 - i / 18) ** 1.5);
+      for (let i = 1; i <= 16; i++) strip(-i, 0.5 * (1 - i / 17) ** 1.5);
+    }
+  }
+
   /** The manholes at both ends of the level, the sign that counts the food, and the cat that lives down there. */
   private addManholes(level: LevelDef): void {
     const size = MANHOLE_SCALE * look.props;
@@ -665,7 +725,7 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5).setDepth(DEPTH.props + 2);
     this.cat = this.add.sprite(x, y, 'cat_peek', 0).setOrigin(0.5, CAT_PAWS / 96).setDepth(DEPTH.player + 1).setVisible(false);
     this.catMark = this.add.text(x, y, '', { ...font, fontSize: '30px', strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(DEPTH.fx).setVisible(false);
-    this.black = this.add.rectangle(0, 0, 1, 1, 0x0b0814).setOrigin(0).setScrollFactor(0).setDepth(DEPTH.fx + 10).setVisible(false);
+    this.iris = this.add.graphics().setDepth(DEPTH.fx + 10);
   }
 
   /** A soft warm light that is added to what is behind it. */

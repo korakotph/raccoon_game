@@ -149,3 +149,21 @@ A tester who knows the code or has many runs will find the game easier than a ne
 
 ## Helpful for testing (Developer, optional)
 A `?debug` URL option that shows fps, suspicion value, vision cones and hitboxes, plus the documented key list and localStorage key name.
+
+## Menu system (branch V1), results 2026-12-29
+
+Production build served from a subfolder (`/pages/repo/`, built outside the game folder). `npm test`: 251/251 pass. Sizes: 1920x947, 932x430, 844x390, 667x375 (not every case at every size).
+
+| Case | Result |
+|---|---|
+| Cover: arrows, Enter, Esc, mouse click | PASS |
+| All menu pages and pause fit the screen at 932x430 and 667x375, no scroll | PASS (small targets: MENU-2) |
+| Level page: 20 levels in 5x4, only 1 open, locked click shows a message | PASS |
+| Damaged or odd progress and settings saves | PASS, game starts, safe values |
+| Outfit: color and hat saved, shown after reload and in game | PASS |
+| Settings: volumes change audio gain and are saved; language and key remap marked not ready | PASS (not heard) |
+| Fullscreen button | NOT VERIFIED |
+| Pause: resume, restart, outfit, settings, level page, home; world frozen while paused | PASS |
+| Full level by test bot, keyboard (1920x947) and on-screen buttons (844x390): walk, jump, rope, ladder, 9/9 food, caught and retry | PASS |
+| Exit scene: circle centred sideways on the manhole (a bit higher by design), cat, lid, back to level page, level 2 unlocked, tap to skip, replay level 1 | PASS |
+| Files load from a subfolder (no 404) | PASS |
