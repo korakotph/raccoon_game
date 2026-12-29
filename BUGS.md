@@ -337,3 +337,30 @@ Screenshots: `screenshots/wall-base/tester-desktop-crate.jpg`, `tester-844x390-c
 - Point 5 was tested on the 12:17 to 13:31 build. From 13:37 `GameScene.ts` no longer draws the near-wall crate.
 - Ledge-drop snap (point 2): **fixed** in the 13:31 `world.ts` change. All ledge positions, desktop: largest picture step 3.8 px per frame, never inside the wall. Touch: same for the positions tried.
 - 844x390 full win: PASS on the 13:38 build (quota now 9). A desktop keyboard full win was not completed on the newest build (the page kept reloading from edits and the test bot ran out of time).
+
+## Request 2617db1f: house wall recheck (2026-12-29)
+
+The game changed during the test (new background buildings, 13:59 to 14:11). Stable from 14:11:14 to at least 14:25. Pictures, 844x390 checks, both full wins and the right-side ledge drops ran on that build. The other desktop wall-blocking runs were on the 13:49 to 14:02 builds (wall and movement code the same).
+
+| Point | Desktop | 844x390 touch |
+|---|---|---|
+| 1. Wall foot and ladder feet on one line, no seams | PASS | PASS |
+| 1. Both corner posts on that line | **FAIL** (no posts drawn) | **FAIL** |
+| 2. No painted crate or concrete band, x 0 to 3400 | PASS | PASS |
+| 3. Crate at x 2812 to 2866 visible | **FAIL** (not drawn) | **FAIL** |
+| 4. Cannot pass or enter the wall; walk, turn, drop without jerk | PASS | PASS |
+| 4. No jerk grabbing rope or ladder | **FAIL** | **FAIL** |
+| 5. One puff per run, none leaning | PASS | PASS |
+| 6. Level can be won, officers patrol (about x 1042 to 1762 and 2269 to 2832) | PASS | PASS |
+
+### Fails
+- **Corner posts missing.** Open `?debug`, stand at x 1900 or 3100. The wall ends in a dark edge and shade only. Picture: `screenshots/wall-base/tester-desktop-wall-sheet.jpg`, the two corner crops.
+- **Near-wall crate missing.** Stand at x 3050 and look at x 2812 to 2866: bare wall. `GameScene.ts` no longer loads `wall_crate`. Same picture, "crate spot x2840".
+- **Picture jumps on a rope or ladder grab** (minor). From x 1850 hold Right, then press Jump and Up after 0.2 s. On the grab frame the picture jumps sideways: 23 to 26 px at the rope, 13 px at the ladder from the right. Picture: `tester-fail-grab-snap.jpg`.
+
+### Notes
+- Pale paper-like sheets on the house wall (about x 2640 to 2750) are part of the wall picture. They may read as patches: the user's call.
+- The soft shadow at the two wall corners shows small square steps up close (cosmetic).
+- 5 quick turns at the wall give 3 to 4 puffs. Jumping into the wall gives none.
+- Pictures: `tester-desktop-level.jpg`, `tester-844x390-level.jpg`, `tester-844x390-wall-sheet.jpg`.
+- Not tested: real phone, hand play, sound, other browsers.

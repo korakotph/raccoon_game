@@ -13,7 +13,7 @@ import { type Pixels, blank, buildLadder, buildRope, ladderRows } from './joins'
 import { cutHole, cutLid, MANHOLE, Manhole } from './manhole';
 import { enterPose, EXIT_SCENE, exitPose, FADED, type JumpPose } from './manholeScene';
 import { BUILDINGS, footOf, type Row, ROWS, rowOfBuildings } from './skyline';
-import { REACH, pictureX } from './standoff';
+import { GrabSlide, REACH, pictureX } from './standoff';
 import type { WallLook } from './wall';
 
 export const VIEW_HEIGHT = 540;
@@ -71,6 +71,7 @@ export class GameScene extends Phaser.Scene {
   running = false;
   private accumulator = 0;
   private zoom = 1;
+  private slides: GrabSlide[] = [];
   private players: { body: Phaser.GameObjects.Sprite; hat: Phaser.GameObjects.Sprite }[] = [];
   private officers: { body: Phaser.GameObjects.Sprite; mark: Phaser.GameObjects.Text }[] = [];
   private cans: Phaser.GameObjects.Sprite[] = [];
@@ -131,6 +132,7 @@ export class GameScene extends Phaser.Scene {
     this.officers.forEach((s) => { s.body.destroy(); s.mark.destroy(); });
     this.cans.forEach((s) => s.destroy());
 
+    this.slides = this.world.players.map(() => new GrabSlide());
     this.players = this.world.players.map(() => ({
       body: this.add.sprite(0, 0, 'raccoon', 0).setOrigin(0.5, FEET / 128).setScale(look.raccoon).setDepth(DEPTH.player),
       hat: this.add.sprite(0, 0, 'hat_1', 0).setOrigin(0.5, FEET / 128).setScale(look.raccoon).setDepth(DEPTH.player + 1),
@@ -196,9 +198,10 @@ export class GameScene extends Phaser.Scene {
 
   private draw(alpha: number): void {
     const w = this.world;
+    const places = w.players.map((p, i) => this.playerPicture(p, i, alpha));
     w.players.forEach((p, i) => {
       const { body, hat } = this.players[i];
-      const { x, y } = this.playerPicture(p, alpha);
+      const { x, y } = places[i];
       const frame = this.raccoonFrame(p);
       const blink = p.invulnerable > 0 && Math.floor(p.invulnerable * 10) % 2 === 0 ? 0.35 : 1;
       const rearFacing = p.mode === 'climb' && frame >= 8;
@@ -210,11 +213,9 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.shadows.clear();
-    for (const p of w.players) {
-      if (p.mode === 'climb') continue;
-      const { x, y } = this.playerPicture(p, alpha);
-      this.drawShadow(x, y, 60 * look.grow);
-    }
+    w.players.forEach((p, i) => {
+      if (p.mode !== 'climb') this.drawShadow(places[i].x, places[i].y, 60 * look.grow);
+    });
     for (const o of w.officers) this.drawShadow(lerp(o.prevX, o.x, alpha), o.y, 56 * look.officer / 0.66);
 
     this.cones.clear();
@@ -355,10 +356,11 @@ export class GameScene extends Phaser.Scene {
     if (exit.time >= EXIT_SCENE) this.skipExit();
   }
 
-  private playerPicture(p: Player, alpha: number): { x: number; y: number } {
-    const x = lerp(p.prevX, p.x, alpha);
+  private playerPicture(p: Player, i: number, alpha: number): { x: number; y: number } {
     const y = lerp(p.prevY, p.y, alpha);
-    return { x: p.mode === 'climb' ? x : pictureX(x, y, REACH * look.raccoon, this.world.level.solids), y };
+    const climbing = p.mode === 'climb';
+    const x = climbing ? p.x : pictureX(lerp(p.prevX, p.x, alpha), y, REACH * look.raccoon, this.world.level.solids);
+    return { x: this.slides[i].x(x, climbing, this.world.time + alpha * STEP), y };
   }
 
   /** Soft shadow on whatever is under the feet. It shrinks and fades with height. */
@@ -534,8 +536,8 @@ export class GameScene extends Phaser.Scene {
     // Drawn over the street, so it stands on the line where the ladders and the raccoon stand, not at the far kerb.
     const foot = building.y + building.h + FOOT;
     const contact = this.add.graphics().setDepth(DEPTH.props);
-    for (const [grow, deep, alpha] of [[8, 9, 0.25], [4, 6, 0.35], [1, 3, 0.5]]) {
-      contact.fillStyle(0x0d0a1c, alpha).fillRect(building.x - grow, foot - 6, building.w + 2 * grow, 6 + deep);
+    for (let grow = 8; grow >= 0; grow--) {
+      contact.fillStyle(0x0d0a1c, 0.145).fillRect(building.x - grow, foot - 6, building.w + 2 * grow, 6 + 2 + grow * 0.875);
     }
     // The painted wall itself ends on the line of the ladder feet. Row 286 of the picture is where its painted street starts.
     const top = 96;

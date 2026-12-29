@@ -19,3 +19,28 @@ export function pictureX(x: number, y: number, reach: number, solids: Rect[]): n
   }
   return x;
 }
+
+/** Seconds the picture takes to slide onto a rope or ladder, or off it. */
+export const GRAB_TIME = 0.12;
+
+/**
+ * The rules move the raccoon to the middle of a rope or ladder at once. This lets its picture slide there.
+ * Give it the place to draw in every frame; it returns the place with what is left of the slide.
+ */
+export class GrabSlide {
+  private climbing = false;
+  private last = NaN;
+  private from = 0;
+  private start = -Infinity;
+
+  x(target: number, climbing: boolean, time: number): number {
+    if (climbing !== this.climbing) {
+      this.climbing = climbing;
+      this.from = Number.isNaN(this.last) ? 0 : this.last - target;
+      this.start = time;
+    }
+    const left = Math.min(1, Math.max(0, 1 - (time - this.start) / GRAB_TIME));
+    // Slow at both ends
+    return (this.last = target + this.from * left * left * (3 - 2 * left));
+  }
+}

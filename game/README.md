@@ -27,7 +27,7 @@ The house wall uses its own lighter, warmer picture (`art/wall/A/foreground/bg_a
 - `D`: the plain wall, with darker and cooler buildings behind it.
 - `old`: the plain wall and the earlier background.
 
-The colors are in `src/render/wall.ts`. The wall is solid from the street to the roof (x 2050 to 2900). Its picture ends on the line of the ladder feet, with a soft shadow drawn at both ends. Running into any solid gives a small puff and a thud (the `bump` event). Beside the wall the raccoon picture is kept just outside it (`src/render/standoff.ts`), so its nose never shows in front of the wall. The hitbox does not change.
+The colors are in `src/render/wall.ts`. The wall is solid from the street to the roof (x 2050 to 2900). Its picture ends on the line of the ladder feet, with a soft shadow drawn at both ends. Running into any solid gives a small puff and a thud (the `bump` event). Beside the wall the raccoon picture is kept just outside it (`src/render/standoff.ts`), so its nose never shows in front of the wall. On a rope or ladder grab the picture slides to the middle in 0.12 s. The hitbox does not change.
 
 ## Sizes
 
