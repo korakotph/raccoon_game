@@ -78,3 +78,10 @@ raccoon.world.food = 9
 raccoon.world.suspicion = 70
 Object.assign(raccoon.world.players[0], { x: 2380, y: 520 })
 ```
+
+## Play online (GitHub Pages)
+
+Every push to `main` runs tests, builds the game and publishes it with GitHub Actions
+(`.github/workflows/pages.yml`). One-time setup: in the repository go to
+**Settings > Pages > Build and deployment > Source** and choose **GitHub Actions**.
+The game is then at https://korakotph.github.io/raccoon_game/
