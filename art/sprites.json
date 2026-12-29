@@ -1,0 +1,477 @@
+{
+  "raccoon_idle": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 4,
+    "frames": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "hat_cap_idle": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 4,
+    "frames": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "hat_party_idle": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 4,
+    "frames": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "raccoon_walk": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 6,
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "hat_cap_walk": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 6,
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "hat_party_walk": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 6,
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "raccoon_jump": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 3,
+    "frames": [
+      0,
+      1,
+      2
+    ]
+  },
+  "hat_cap_jump": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 3,
+    "frames": [
+      0,
+      1,
+      2
+    ]
+  },
+  "hat_party_jump": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 3,
+    "frames": [
+      0,
+      1,
+      2
+    ]
+  },
+  "raccoon_climb": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 4,
+    "frames": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "hat_cap_climb": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 4,
+    "frames": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "hat_party_climb": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 4,
+    "frames": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "raccoon_search": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 5,
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "hat_cap_search": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 5,
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "hat_party_search": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 5,
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "raccoon_caught": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 3,
+    "frames": [
+      0,
+      1,
+      2
+    ]
+  },
+  "hat_cap_caught": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 3,
+    "frames": [
+      0,
+      1,
+      2
+    ]
+  },
+  "hat_party_caught": {
+    "frameWidth": 72,
+    "frameHeight": 64,
+    "frameCount": 3,
+    "frames": [
+      0,
+      1,
+      2
+    ]
+  },
+  "officer_walk": {
+    "frameWidth": 76,
+    "frameHeight": 72,
+    "frameCount": 6,
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "officer_alert": {
+    "frameWidth": 76,
+    "frameHeight": 72,
+    "frameCount": 3,
+    "frames": [
+      0,
+      1,
+      2
+    ]
+  },
+  "officer_chase": {
+    "frameWidth": 76,
+    "frameHeight": 72,
+    "frameCount": 6,
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "vision_cone": {
+    "frameWidth": 160,
+    "frameHeight": 96,
+    "frameCount": 1,
+    "frames": [
+      "visible"
+    ]
+  },
+  "props": {
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frameCount": 5,
+    "frames": [
+      "trash_closed",
+      "trash_open",
+      "rope",
+      "ladder",
+      "den"
+    ]
+  },
+  "food": {
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frameCount": 4,
+    "frames": [
+      "apple",
+      "pizza",
+      "fish",
+      "donut"
+    ]
+  },
+  "platform": {
+    "frameWidth": 64,
+    "frameHeight": 32,
+    "frameCount": 3,
+    "frames": [
+      "left",
+      "middle",
+      "right"
+    ]
+  },
+  "ui": {
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frameCount": 8,
+    "frames": [
+      "hunger",
+      "suspicion_1",
+      "suspicion_2",
+      "suspicion_3",
+      "left",
+      "right",
+      "jump",
+      "action"
+    ]
+  },
+  "bg_sky": {
+    "frameWidth": 960,
+    "frameHeight": 320,
+    "frameCount": 1,
+    "frames": [
+      "sky"
+    ]
+  },
+  "bg_skyline": {
+    "frameWidth": 960,
+    "frameHeight": 320,
+    "frameCount": 1,
+    "frames": [
+      "skyline"
+    ]
+  },
+  "bg_alley": {
+    "frameWidth": 960,
+    "frameHeight": 320,
+    "frameCount": 1,
+    "frames": [
+      "alley"
+    ]
+  },
+  "raccoon": {
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frameCount": 13,
+    "frames": [
+      "raccoon_idle:0",
+      "raccoon_idle:3",
+      "raccoon_walk:0",
+      "raccoon_walk:1",
+      "raccoon_walk:2",
+      "raccoon_walk:4",
+      "raccoon_jump:1",
+      "raccoon_jump:2",
+      "raccoon_climb:0",
+      "raccoon_climb:1",
+      "raccoon_search:0",
+      "raccoon_search:2",
+      "raccoon_caught:1"
+    ]
+  },
+  "hat_1": {
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frameCount": 13,
+    "frames": [
+      "hat_cap_idle:0",
+      "hat_cap_idle:3",
+      "hat_cap_walk:0",
+      "hat_cap_walk:1",
+      "hat_cap_walk:2",
+      "hat_cap_walk:4",
+      "hat_cap_jump:1",
+      "hat_cap_jump:2",
+      "hat_cap_climb:0",
+      "hat_cap_climb:1",
+      "hat_cap_search:0",
+      "hat_cap_search:2",
+      "hat_cap_caught:1"
+    ]
+  },
+  "hat_2": {
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frameCount": 13,
+    "frames": [
+      "hat_party_idle:0",
+      "hat_party_idle:3",
+      "hat_party_walk:0",
+      "hat_party_walk:1",
+      "hat_party_walk:2",
+      "hat_party_walk:4",
+      "hat_party_jump:1",
+      "hat_party_jump:2",
+      "hat_party_climb:0",
+      "hat_party_climb:1",
+      "hat_party_search:0",
+      "hat_party_search:2",
+      "hat_party_caught:1"
+    ]
+  },
+  "officer": {
+    "frameWidth": 128,
+    "frameHeight": 160,
+    "frameCount": 6,
+    "frames": [
+      "officer_walk:0",
+      "officer_walk:1",
+      "officer_walk:2",
+      "officer_walk:4",
+      "officer_walk:5",
+      "officer_alert:0"
+    ]
+  },
+  "trash_empty": {
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frameCount": 1,
+    "frames": [
+      "empty"
+    ]
+  },
+  "trashcan": {
+    "frameWidth": 96,
+    "frameHeight": 112,
+    "frameCount": 3,
+    "frames": [
+      "props:0",
+      "props:1",
+      "trash_empty:0"
+    ]
+  },
+  "den": {
+    "frameWidth": 160,
+    "frameHeight": 160,
+    "frameCount": 1,
+    "frames": [
+      "props:4"
+    ]
+  },
+  "platform_thick": {
+    "frameWidth": 64,
+    "frameHeight": 56,
+    "frameCount": 3,
+    "frames": [
+      "left",
+      "middle",
+      "right"
+    ]
+  },
+  "rope_end": {
+    "frameWidth": 64,
+    "frameHeight": 40,
+    "frameCount": 1,
+    "frames": [
+      "end"
+    ]
+  },
+  "ladder_top": {
+    "frameWidth": 64,
+    "frameHeight": 32,
+    "frameCount": 1,
+    "frames": [
+      "top"
+    ]
+  },
+  "ladder_bottom": {
+    "frameWidth": 64,
+    "frameHeight": 24,
+    "frameCount": 1,
+    "frames": [
+      "bottom"
+    ]
+  },
+  "ladder_rails": {
+    "frameWidth": 64,
+    "frameHeight": 16,
+    "frameCount": 1,
+    "frames": [
+      "ladder_rails"
+    ]
+  },
+  "ladder_feet": {
+    "frameWidth": 64,
+    "frameHeight": 24,
+    "frameCount": 1,
+    "frames": [
+      "ladder_feet"
+    ]
+  },
+  "exit_gate": {
+    "frameWidth": 160,
+    "frameHeight": 160,
+    "frameCount": 2,
+    "frames": [
+      "closed_locked",
+      "open"
+    ]
+  }
+}

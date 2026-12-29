@@ -1,0 +1,25 @@
+{
+  "name": "raccoon-night-alley",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "sync-art": "node scripts/sync-art.mjs",
+    "predev": "npm run sync-art",
+    "dev": "vite",
+    "predev:phone": "npm run sync-art",
+    "dev:phone": "vite --host",
+    "prebuild": "npm run sync-art",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
